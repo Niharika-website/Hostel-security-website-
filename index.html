@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hostel Security — Demo</title>
+<style>
+:root{--navy:#102b50;--navy2:#173d6b;--blue:#2866a0;--bg:#f2f5fa;--ink:#1d2939;--muted:#667085;--green:#21845b;--red:#b83b43;--amber:#a96812;--line:#e3e9f1}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px Arial,Helvetica,sans-serif}
+header{background:linear-gradient(115deg,var(--navy),var(--navy2));color:#fff;padding:22px 18px}
+.head{max-width:1120px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-size:23px;font-weight:800;letter-spacing:.5px}.welcome{color:#d9e7f7;margin-top:7px;font-size:15px}.demo{font-size:12px;background:#ffffff20;border:1px solid #ffffff45;padding:7px 10px;border-radius:20px}
+main{max-width:1120px;margin:18px auto;padding:0 14px}.tabs{display:flex;gap:8px;overflow:auto;padding:4px 0 12px}.tabs button{white-space:nowrap;background:#e4ebf4;color:#183554}.tabs button.active{background:var(--navy);color:#fff}
+button{border:0;border-radius:9px;padding:10px 14px;background:var(--blue);color:white;font-weight:600;cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}.secondary{background:#e7edf5;color:#183554}.danger{background:var(--red)}.success{background:var(--green)}
+.panel,.stat,.group-card{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 3px 12px #102b500b}
+.panel{padding:17px;margin-bottom:15px}.panel h2{margin:0 0 14px;color:var(--navy);font-size:19px}.panel h3{margin:0 0 9px;font-size:16px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:15px}.stat{padding:16px;cursor:pointer;border-top:4px solid var(--blue)}.stat:nth-child(2){border-top-color:var(--green)}.stat:nth-child(3){border-top-color:var(--red)}.stat .label{font-size:13px;color:var(--muted)}.stat strong{display:block;font-size:30px;margin-top:7px;color:var(--navy)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px}.group-card{padding:13px;cursor:pointer}.group-card b{color:var(--navy)}.group-card strong{display:block;font-size:22px;margin-top:8px}
+label{display:block;font-size:13px;font-weight:700;color:#344054;margin:8px 0 5px}input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;background:#fff;margin-bottom:8px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.muted{color:var(--muted);font-size:13px;line-height:1.5}.hidden{display:none!important}.pill{display:inline-block;border-radius:20px;padding:4px 9px;font-size:12px;font-weight:700}.inside{background:#e3f5eb;color:#176642}.outside{background:#fde9e9;color:#a32e36}.alert{border-left:4px solid var(--red);padding:10px 12px;margin:8px 0;background:#fff7f7;border-radius:8px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);font-size:13px}th{color:#667085} .tablewrap{overflow:auto}
+.student{border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0}.student b{color:var(--navy)}.actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+#qrDisplay{overflow-wrap:anywhere}#studentQr{display:flex;justify-content:center;margin:4px auto 10px}#qrDisplay{overflow-wrap:anywhere}#studentQr{display:flex;justify-content:center;margin:4px auto 10px}footer{text-align:center;color:#667085;font-size:12px;padding:18px}
+@media(max-width:620px){.stats{gap:7px}.stat{padding:12px}.stat strong{font-size:25px}.stat .label{font-size:12px}.panel{padding:14px}.brand{font-size:20px}}
+
+.login-screen{position:fixed;inset:0;z-index:9999;background:linear-gradient(115deg,var(--navy),var(--navy2));display:flex;align-items:center;justify-content:center;padding:18px}
+.login-card{width:100%;max-width:390px;background:#fff;border-radius:16px;padding:26px;box-shadow:0 18px 55px #071b3555}
+.login-card h2{color:var(--navy);margin:0 0 6px}.login-card p{color:var(--muted);font-size:13px;line-height:1.5}.login-card button{width:100%;margin-top:6px}.login-error{color:var(--red)!important;min-height:18px;font-weight:700}
+body:not(.authenticated) header,body:not(.authenticated) main{display:none!important}
+</style>
+</head>
+<body>
+<div class="login-screen" id="loginScreen"><form class="login-card" onsubmit="return adminLogin(event)"><h2>HOSTEL SECURITY</h2><p>DRW College · Admin Login</p><label>Admin Email</label><input id="loginUser" type="email" autocomplete="username" placeholder="Enter Firebase admin email" required><label>Password</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="Enter Firebase password" required><p class="login-error" id="loginError"></p><button type="submit">Admin Login</button></form></div>
+<header><div class="head"><div><div class="brand">HOSTEL SECURITY</div><div class="welcome">Welcome, Warden Madam</div></div><div style="display:flex;align-items:center;gap:8px"><div class="demo">DRW COLLEGE</div><div id="syncStatus" class="demo" title="Cloud sync status">Cloud: Setup required</div><button class="secondary" style="background:#ffffff20;color:#fff;border:1px solid #ffffff55" onclick="adminLogout()">Logout</button></div></div></header>
+<main>
+<div class="stats">
+ <div class="stat" onclick="showTab('students','Inside')"><div class="label">TOTAL STRENGTH</div><strong id="total">6</strong></div>
+ <div class="stat" onclick="showTab('students','Inside')"><div class="label">INSIDE — tap to view</div><strong id="inside">4</strong></div>
+ <div class="stat" onclick="showTab('students','Outside')"><div class="label">OUTSIDE — tap to view</div><strong id="outside">2</strong></div>
+</div>
+<div class="tabs" id="tabs">
+ <button class="active" data-tab="dashboard" onclick="showTab('dashboard')">Dashboard</button>
+ <button data-tab="scanner" onclick="showTab('scanner')">Barcode Scanner</button>
+ <button data-tab="students" onclick="showTab('students')">Students</button>
+ <button data-tab="groups" onclick="showTab('groups')">Groups</button>
+ <button data-tab="alerts" onclick="showTab('alerts')">Alert Details</button>
+ <button data-tab="search" onclick="showTab('search')">Search Details</button>
+ <button data-tab="logs" onclick="showTab('logs')">Gate Activity</button>
+ <button data-tab="add" onclick="showTab('add')">Add Student</button>
+  <button class="secondary" type="button" onclick="document.getElementById('excelFile').click()">Import Excel File</button>
+  <input id="excelFile" type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importStudentExcel(event)">
+</div>
+
+<section id="dashboard" class="panel page">
+ <h2>Warden Madam — Dashboard</h2>
+ <div class="row" style="align-items:start">
+  <div><h3>Group-wise Strength</h3><div id="groupCards" class="grid"></div></div>
+  <div><h3>Alert Details</h3><div id="dashboardAlerts"></div><button class="secondary" onclick="showTab('alerts')">View all alerts</button></div>
+ </div>
+ <p class="muted">Tap any group or count to view student details. Student data is saved to the shared cloud database and syncs across signed-in devices.</p>
+</section>
+
+<section id="scanner" class="panel page hidden">
+ <h2>Barcode Scanner</h2>
+ <p class="muted">Tap Start Camera Scanner and allow camera access in Chrome. The camera stays active while you move between tabs in this demo. Tap Stop Scanner to turn it off. Camera access requires HTTPS (or localhost); Chrome controls the permission.</p>
+ <div class="actions"><button onclick="startCameraScanner()">Start Camera Scanner</button><button class="secondary" onclick="stopCameraScanner()">Stop Scanner</button></div>
+ <div id="cameraBox" class="hidden" style="margin-top:12px"><video id="cameraVideo" playsinline autoplay muted style="width:100%;max-width:420px;border-radius:12px;background:#111"></video><p id="cameraStatus" class="muted">Point camera at the QR code.</p></div>
+ <label>Or enter Student SAN Number</label><input id="scanSan" placeholder="Example: 8008" autocomplete="off" onkeydown="if(event.key==='Enter')lookupStudent()">
+ <button onclick="lookupStudent()">Find Student</button><div id="scanResult"></div>
+ <div class="panel" style="margin-top:14px"><h3>Student QR Codes</h3><p class="muted">Choose a student to generate their personal QR ID. Google Lens direct-open works after the website is hosted online.</p><label>Select Student</label><select id="qrStudentSelect" onchange="makeSelectedQR()"><option value="">Select student</option></select><div id="qrDisplay" style="text-align:center"></div></div>
+</section>
+
+<section id="students" class="panel page hidden">
+ <h2 id="studentHeading">Student Details</h2><div id="studentList"></div>
+</section>
+<section id="groups" class="panel page hidden"><h2>Group-wise Student Details</h2><div id="groupList"></div></section>
+<section id="alerts" class="panel page hidden"><h2>Alert Details</h2><div id="alertList"></div><p class="muted">Students who are still Outside after their expected return date are listed here.</p></section>
+<section id="search" class="panel page hidden"><h2>Search Details</h2>
+ <label for="searchGroupSelect">Select Student Group</label>
+ <select id="searchGroupSelect" onchange="renderSearch()"><option value="">All Groups</option></select>
+ <label>Search by Student Name or SAN Number</label>
+ <input id="searchBox" placeholder="Type name or SAN number" oninput="renderSearch()">
+ <div id="searchList"></div>
+</section>
+<section id="logs" class="panel page hidden"><h2>Gate Activity</h2><div class="tablewrap" id="logList"></div></section>
+<section id="add" class="panel page hidden">
+ <h2>Add Student</h2><div class="row">
+ <div><label>Student Name</label><input id="addName" placeholder="Student name"></div>
+ <div><label>SAN Number</label><input id="addSan" placeholder="Unique SAN number"></div>
+ <div><label>Group</label><input id="addGroup" placeholder="MCA / CSE-A"></div>
+ <div><label>Room Number</label><input id="addRoom" placeholder="Room number"></div>
+ <div><label>Parent Mobile Number</label><input id="addParent" inputmode="numeric" placeholder="Parent mobile"></div>
+ </div><button onclick="addStudent()">Save Student</button>
+</section>
+<footer>Hostel Security · DRW College · Data syncs across devices when Cloud Database is connected</footer>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script>
+let students=[
+{id:1,name:"Pavithra",san:"8008",group:"MCA",room:"313",parent:"9876543210",status:"Inside",due:""},
+{id:2,name:"Akhila Reddy",san:"8009",group:"CSE-A",room:"101",parent:"9876543211",status:"Inside",due:""},
+{id:3,name:"Priya Sharma",san:"8010",group:"ECE-A",room:"205",parent:"9876543212",status:"Outside",due:"2026-11-12"},
+{id:4,name:"Sneha Reddy",san:"8011",group:"MCA",room:"315",parent:"9876543213",status:"Inside",due:""},
+{id:5,name:"Keerthana",san:"8012",group:"EEE-A",room:"302",parent:"9876543214",status:"Outside",due:"2026-11-16"},
+{id:6,name:"Divya Lakshmi",san:"8013",group:"CSE-A",room:"103",parent:"9876543215",status:"Inside",due:""}
+];
+let logs=[
+{time:"14 Nov 2026, 08:15 AM",name:"Priya Sharma",san:"8010",type:"OUTGOING",due:"12 Nov 2026"},
+{time:"14 Nov 2026, 09:05 AM",name:"Keerthana",san:"8012",type:"OUTGOING",due:"16 Nov 2026"},
+{time:"13 Nov 2026, 06:20 PM",name:"Akhila Reddy",san:"8009",type:"INCOMING",due:"—"}
+];
+let selectedGroup=null,filterStatus=null;
+const STORAGE_KEY="drwHostelSecurityData_v1";
+function todayISO(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
+// Firebase setup: paste your Firebase project's web-app config below.
+// Keep the database path the same on every device using this hostel website.
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDpQUeYdt-3aUAxZf3H30jzTx8b6m7ethU",
+  authDomain: "hostel--security.firebaseapp.com",
+  databaseURL: "https://hostel--security-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "hostel--security",
+  storageBucket: "hostel--security.firebasestorage.app",
+  messagingSenderId: "803054419976",
+  appId: "1:803054419976:web:6aae733ee9db4213ea91bd",
+  measurementId: "G-N5RSY910DX"
+};
+const CLOUD_DATA_PATH = "hostelSecurity/sharedData";
+let cloudDatabase=null, cloudReady=false, applyingCloudData=false, cloudSaveTimer=null;
+function setSyncStatus(message, good=false){
+  const el=$("syncStatus");
+  if(el){el.textContent="Cloud: "+message;el.style.background=good?"#176642":"#ffffff20";}
+}
+function saveData(){
+  const data={students,logs};
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}catch(e){console.warn("Could not save local data",e)}
+  if(cloudReady && cloudDatabase && !applyingCloudData){
+    clearTimeout(cloudSaveTimer);
+    cloudSaveTimer=setTimeout(()=>{
+      cloudDatabase.ref(CLOUD_DATA_PATH).set({...data,updatedAt:Date.now()})
+        .then(()=>setSyncStatus("Synced",true))
+        .catch(err=>{console.error("Cloud save failed",err);setSyncStatus("Sync error");});
+    },250);
+  }
+}
+function loadData(){try{const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||"null");if(saved&&Array.isArray(saved.students)&&Array.isArray(saved.logs)){students=saved.students;logs=saved.logs;}}catch(e){console.warn("Saved data could not be read",e)}}
+function firebaseConfigIsReady(){
+  return FIREBASE_CONFIG.apiKey!=="PASTE_FIREBASE_API_KEY" &&
+    FIREBASE_CONFIG.projectId!=="PASTE_PROJECT_ID" &&
+    FIREBASE_CONFIG.databaseURL.indexOf("PASTE_PROJECT_ID")===-1 &&
+    FIREBASE_CONFIG.appId!=="PASTE_FIREBASE_APP_ID";
+}
+async function initCloudSync(){
+  if(!firebaseConfigIsReady()){
+    setSyncStatus("Setup required");
+    $("loginError").textContent="Firebase configuration is missing.";
+    return;
+  }
+  if(!window.firebase){setSyncStatus("Firebase SDK unavailable");return;}
+  try{
+    if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
+    cloudDatabase=firebase.database();
+    const dataRef=cloudDatabase.ref(CLOUD_DATA_PATH);
+    setSyncStatus("Connecting…");
+    dataRef.on("value",snapshot=>{
+      const cloudData=snapshot.val();
+      if(cloudData && Array.isArray(cloudData.students) && Array.isArray(cloudData.logs)){
+        applyingCloudData=true;
+        students=cloudData.students; logs=cloudData.logs;
+        try{localStorage.setItem(STORAGE_KEY,JSON.stringify({students,logs}));}catch(e){}
+        renderDashboard();renderStudents();renderGroups();renderAlerts();renderLogs();renderSearch();fillQRStudentSelect();
+        applyingCloudData=false;cloudReady=true;setSyncStatus("Live · Synced",true);
+      }else if(!cloudReady){
+        cloudReady=true;
+        dataRef.set({students,logs,updatedAt:Date.now()})
+          .then(()=>setSyncStatus("Live · Synced",true))
+          .catch(err=>{console.error(err);setSyncStatus("Sync error");});
+      }
+    },error=>{
+      applyingCloudData=false;
+      console.error("Cloud listener failed",error);
+      cloudReady=false;
+      setSyncStatus("Access denied");
+    });
+  }catch(err){console.error("Cloud setup failed",err);setSyncStatus("Connection failed");}
+}
+async function adminLogin(event){
+  event.preventDefault();
+  const email=$("loginUser").value.trim(),pw=$("loginPass").value;
+  $("loginError").textContent="Signing in…";
+  try{
+    if(!window.firebase)throw new Error("Firebase could not load. Check your internet and reload.");
+    if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
+    await firebase.auth().signInWithEmailAndPassword(email,pw);
+    $("loginError").textContent="";
+  }catch(err){
+    console.error("Admin sign-in failed",err);
+    const messages={
+      "auth/invalid-credential":"Email or password is incorrect.",
+      "auth/user-not-found":"This admin email is not registered in Firebase Authentication.",
+      "auth/wrong-password":"Password is incorrect.",
+      "auth/invalid-email":"Please enter a valid email address.",
+      "auth/too-many-requests":"Too many attempts. Please try again later."
+    };
+    $("loginError").textContent=messages[err.code]||err.message||"Login failed. Please try again.";
+  }
+  return false;
+}
+async function adminLogout(){
+  stopCameraScanner();
+  try{if(window.firebase && firebase.apps.length)await firebase.auth().signOut();}catch(err){console.error(err);}
+  cloudReady=false;cloudDatabase=null;
+  document.body.classList.remove("authenticated");
+  $("loginScreen").classList.remove("hidden");
+  $("loginPass").value="";
+}
+function initAdmin(){
+  if(!window.firebase){setSyncStatus("Firebase SDK unavailable");return;}
+  if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
+  firebase.auth().onAuthStateChanged(user=>{
+    if(user){
+      $("loginScreen").classList.add("hidden");
+      document.body.classList.add("authenticated");
+      initCloudSync();
+      renderDashboard();fillQRStudentSelect();
+    }else{
+      cloudReady=false;cloudDatabase=null;
+      document.body.classList.remove("authenticated");
+      $("loginScreen").classList.remove("hidden");
+      setSyncStatus("Login required");
+    }
+  });
+}
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function counts(){ $("total").textContent=students.length;$("inside").textContent=students.filter(s=>s.status==="Inside").length;$("outside").textContent=students.filter(s=>s.status==="Outside").length; }
+function showTab(tab,filter=null){
+ // Keep the camera stream active when moving between tabs inside this demo.
+ // The user can always stop it with the Stop Scanner button or by closing the page.
+ document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));$(tab).classList.remove("hidden");
+ document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+ if(tab==="students"){filterStatus=filter;renderStudents()}
+ if(tab==="groups")renderGroups();if(tab==="alerts")renderAlerts();if(tab==="logs")renderLogs();if(tab==="dashboard")renderDashboard();if(tab==="search")renderSearch();
+}
+function studentCard(s){return `<div class="student"><b>${esc(s.name)}</b> <span class="pill ${s.status==="Inside"?"inside":"outside"}">${s.status}</span><p class="muted">SAN: ${esc(s.san)} · Group: ${esc(s.group)} · Room: ${esc(s.room)}<br>Parent Mobile: ${esc(s.parent)}${s.due?`<br>Expected Return: ${esc(s.due)}`:""}</p><div class="actions"><button class="secondary" onclick="showStudentQR('${esc(s.san)}')">Show Student QR</button></div></div>`}
+function renderDashboard(){
+ counts();let groups={};students.forEach(s=>groups[s.group]=(groups[s.group]||0)+1);
+ $("groupCards").innerHTML=Object.entries(groups).map(([g,n])=>`<div class="group-card" onclick="selectedGroup='${esc(g)}';showTab('groups')"><b>${esc(g)}</b><strong>${n} students</strong></div>`).join("");
+ let late=students.filter(s=>s.status==="Outside"&&s.due&&s.due<todayISO());
+ $("dashboardAlerts").innerHTML=late.length?late.map(s=>`<div class="alert"><b>${esc(s.name)}</b><br><span class="muted">Return date passed · SAN ${esc(s.san)}</span></div>`).join(""):"<p class='muted'>No overdue students in this demo.</p>";
+}
+function renderStudents(){
+ $("studentHeading").textContent=filterStatus?filterStatus+" Students":"All Student Details";
+ let arr=students.filter(s=>!filterStatus||s.status===filterStatus);
+ $("studentList").innerHTML=arr.length?arr.map(studentCard).join(""):"<p class='muted'>No students in this list.</p>";
+}
+function renderGroups(){
+ let groups={};students.forEach(s=>(groups[s.group]??=[]).push(s));
+ $("groupList").innerHTML=Object.entries(groups).map(([g,a])=>`<div class="panel"><h3>${esc(g)} — ${a.length} students</h3>${a.map(studentCard).join("")}</div>`).join("");
+}
+function renderAlerts(){
+ let late=students.filter(s=>s.status==="Outside"&&s.due&&s.due<todayISO());
+ $("alertList").innerHTML=late.length?late.map(s=>`<div class="alert">${studentCard(s)}<b class="pill outside">RETURN DATE PASSED</b></div>`).join(""):"<p class='muted'>No overdue students.</p>";
+}
+function renderSearch(){
+ const groupSelect=$("searchGroupSelect");
+ if(!groupSelect)return;
+ const selected=groupSelect.value;
+ const groups=[...new Set(students.map(s=>String(s.group||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+ groupSelect.innerHTML='<option value="">All Groups</option>'+groups.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join("");
+ if(groups.includes(selected))groupSelect.value=selected;
+
+ const q=$("searchBox").value.trim().toLowerCase();
+ const group=groupSelect.value;
+ const arr=students.filter(s=>(!group||s.group===group)&&(!q||String(s.name||"").toLowerCase().includes(q)||String(s.san||"").toLowerCase().includes(q)));
+ if(!group&&!q){
+  $("searchList").innerHTML="<p class='muted'>Select a student group to view group strength and student details.</p>";
+  return;
+ }
+ if(!arr.length){$("searchList").innerHTML="<p class='muted'>No matching students in this group.</p>";return;}
+
+ const total=arr.length;
+ const inside=arr.filter(s=>s.status==="Inside").length;
+ const outside=arr.filter(s=>s.status==="Outside").length;
+ const heading=group?`${esc(group)} — Group Details`:(q?"Matching Student Details":"All Group Details");
+ const studentRows=arr.map(s=>`<div class="student"><b>${esc(s.name)}</b> <span class="pill ${s.status==="Inside"?"inside":"outside"}">${esc(s.status||"Unknown")}</span><p class="muted">Student SAN: ${esc(s.san)}<br>Room No.: ${esc(s.room||"—")}</p></div>`).join("");
+ const outgoing=arr.filter(s=>s.status==="Outside");
+ const outgoingRows=outgoing.length?outgoing.map(s=>`<div class="student"><b>${esc(s.name)}</b><p class="muted">Student SAN: ${esc(s.san)}<br>Room No.: ${esc(s.room||"—")}</p><span class="pill outside">OUTGOING / OUTSIDE</span></div>`).join(""):"<p class='muted'>No students are currently outgoing in this group.</p>";
+ $("searchList").innerHTML=`<div class="panel" style="margin-top:12px"><h3>${heading}</h3><div class="stats"><div class="stat"><div class="label">TOTAL STUDENTS</div><strong>${total}</strong></div><div class="stat"><div class="label">INSIDE HOSTEL</div><strong>${inside}</strong></div><div class="stat"><div class="label">OUTGOING</div><strong>${outside}</strong></div></div><h3>Outgoing Student Details</h3>${outgoingRows}<h3 style="margin-top:18px">All Students in ${group?esc(group):"Search Results"}</h3>${studentRows}</div>`;
+}
+function renderLogs(){
+ $("logList").innerHTML=logs.length?`<table><tr><th>Date / Time</th><th>Student</th><th>SAN</th><th>Movement</th><th>Return Date</th></tr>${logs.map(l=>`<tr><td>${esc(l.time)}</td><td>${esc(l.name)}</td><td>${esc(l.san)}</td><td>${esc(l.type)}</td><td>${esc(l.due)}</td></tr>`).join("")}</table>`:"No gate activity yet.";
+}
+function studentLink(san){
+  const url=new URL(location.href);
+  url.search="";
+  url.hash="";
+  url.searchParams.set("student",san);
+  return url.toString();
+}
+function fillQRStudentSelect(){
+  const sel=$("qrStudentSelect");
+  if(!sel)return;
+  const current=sel.value;
+  sel.innerHTML='<option value="">Select student</option>'+students.map(s=>`<option value="${esc(s.san)}">${esc(s.name)} — ${esc(s.san)}</option>`).join("");
+  if(students.some(s=>s.san===current))sel.value=current;
+}
+function showStudentQR(san){
+  showTab("scanner");
+  fillQRStudentSelect();
+  $("qrStudentSelect").value=san;
+  makeSelectedQR();
+}
+function makeSelectedQR(){
+  const san=$("qrStudentSelect").value;
+  const target=$("qrDisplay");
+  target.innerHTML="";
+  if(!san)return;
+  const s=students.find(x=>x.san===san);
+  if(!s)return;
+  if(location.protocol==="file:"){
+    target.innerHTML=`<p class="alert">To make Google Lens open student details automatically, first host this HTML website online. QR link cannot work as a public link while this file is opened directly from phone storage.</p><p class="muted">Student: ${esc(s.name)} · SAN: ${esc(s.san)}</p>`;
+    return;
+  }
+  const link=studentLink(san);
+  target.innerHTML=`<div style="display:inline-block;background:#fff;padding:12px;border:1px solid var(--line);border-radius:12px;margin:10px"><div id="studentQr"></div><b>${esc(s.name)}</b><p class="muted">SAN: ${esc(s.san)}</p><p class="muted">Scan with Google Lens / QR Scanner</p><button class="secondary" onclick="copyStudentLink('${esc(s.san)}')">Copy Student Link</button></div>`;
+  if(window.QRCode){new QRCode($("studentQr"),{text:link,width:190,height:190,correctLevel:QRCode.CorrectLevel.M});}
+  else $("studentQr").textContent=link;
+}
+function copyStudentLink(san){
+  const link=studentLink(san);
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(link).then(()=>alert("Student link copied."));
+  else prompt("Copy this student link:",link);
+}
+let cameraStream=null,cameraDetector=null,cameraActive=false,cameraBusy=false;
+async function startCameraScanner(){
+ const box=$("cameraBox"),video=$("cameraVideo"),status=$("cameraStatus");
+ box.classList.remove("hidden");
+ stopCameraScanner();
+ status.textContent="Requesting camera permission…";
+
+ if(!window.isSecureContext || (location.protocol!=="https:" && location.hostname!=="localhost")){
+  status.textContent="Camera requires the hosted HTTPS website. Open the GitHub Pages link in Chrome.";
+  return;
+ }
+ if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+  status.textContent="This browser page does not provide the camera API. Reload the HTTPS page in Chrome.";
+  return;
+ }
+
+ try{
+  // Request the camera FIRST, directly from the button action. Do not initialize
+  // QR/barcode detection until the browser has granted the camera stream.
+  try{
+   cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"}}});
+  }catch(firstError){
+   if(firstError.name==="OverconstrainedError" || firstError.name==="ConstraintNotSatisfiedError"){
+    cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:true});
+   }else{
+    throw firstError;
+   }
+  }
+
+  video.setAttribute("playsinline","");
+  video.muted=true;
+  video.autoplay=true;
+  video.srcObject=cameraStream;
+  await video.play();
+
+  // QR detector setup is separate: a detector error must not be mistaken for
+  // a camera permission error or stop the live camera preview.
+  cameraDetector=null;
+  if("BarcodeDetector" in window){
+   try{
+    let formats=["qr_code","code_128","code_39","ean_13","ean_8"];
+    if(BarcodeDetector.getSupportedFormats){
+     const supported=await BarcodeDetector.getSupportedFormats();
+     formats=formats.filter(f=>supported.includes(f));
+    }
+    if(formats.length) cameraDetector=new BarcodeDetector({formats});
+   }catch(detectorError){console.warn("BarcodeDetector unavailable; using jsQR fallback",detectorError);}
+  }
+  if(!cameraDetector && !window.jsQR){
+   cameraActive=false;
+   status.textContent="Camera is ON, but the QR library did not load. Reload the page with internet to enable scanning.";
+   return;
+  }
+
+  cameraActive=true;
+  status.textContent="Camera ready. Hold the QR code in front of the camera.";
+  scanCameraFrame();
+ }catch(err){
+  console.error("Camera start failed:",err);
+  if(cameraStream){cameraStream.getTracks().forEach(track=>track.stop());cameraStream=null;}
+  video.srcObject=null;
+  const policy=(document.permissionsPolicy && document.permissionsPolicy.allowsFeature && !document.permissionsPolicy.allowsFeature("camera")) ||
+    (document.featurePolicy && document.featurePolicy.allowsFeature && !document.featurePolicy.allowsFeature("camera"));
+  if(policy){
+   status.textContent="This page is blocked from using the camera by browser security policy.";
+  }else{
+   status.textContent="Camera Error: "+(err.name||"UnknownError")+(err.message?" — "+err.message:"");
+  }
+ }
+}
+async function scanCameraFrame(){
+ if(!cameraActive||cameraBusy)return;
+ const video=$("cameraVideo");
+ if(video&&video.readyState>=2){
+  cameraBusy=true;
+  try{
+   let raw="";
+    if(cameraDetector){const codes=await cameraDetector.detect(video);if(codes&&codes.length)raw=(codes[0].rawValue||"").trim();}
+    else if(window.jsQR&&video.videoWidth&&video.videoHeight){let canvas=$("scanCanvas");if(!canvas){canvas=document.createElement("canvas");canvas.id="scanCanvas";canvas.hidden=true;document.body.appendChild(canvas);}canvas.width=video.videoWidth;canvas.height=video.videoHeight;const ctx=canvas.getContext("2d",{willReadFrequently:true});ctx.drawImage(video,0,0,canvas.width,canvas.height);const code=jsQR(ctx.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height,{inversionAttempts:"attemptBoth"});if(code)raw=(code.data||"").trim();}
+    if(raw){
+     const san=studentSanFromCode(raw);
+    if(san){
+     $("scanSan").value=san;
+     stopCameraScanner();
+     $("cameraStatus").textContent="QR scanned successfully.";
+     lookupStudent();
+     return;
+    }
+    $("cameraStatus").textContent="QR scanned, but no matching student SAN was found.";
+   }
+  }catch(e){}
+  cameraBusy=false;
+ }
+ if(cameraActive)requestAnimationFrame(scanCameraFrame);
+}
+function studentSanFromCode(raw){
+ try{
+  if(/^https?:\/\//i.test(raw)){
+   const u=new URL(raw);
+   return u.searchParams.get("student")||u.searchParams.get("san")||"";
+  }
+ }catch(e){}
+ return raw.replace(/^SAN[:\\s-]*/i,"").trim();
+}
+function stopCameraScanner(){
+ cameraActive=false;
+ if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;}
+ const video=$("cameraVideo");if(video)video.srcObject=null;
+}
+function lookupStudent(){
+ let san=$("scanSan").value.trim(),s=students.find(x=>x.san===san);
+ if(!s){$("scanResult").innerHTML="<p class='alert'>Student not found. Please check SAN number.</p>";return}
+ $("scanResult").innerHTML=`<div class="panel" style="margin-top:14px"><h3>${esc(s.name)}</h3><p class="muted">SAN: ${esc(s.san)} · Group: ${esc(s.group)} · Room: ${esc(s.room)}<br>Parent Mobile: ${esc(s.parent)}<br>Current Status: <b>${s.status}</b></p><label>Expected Return Date</label><input type="date" id="returnDate"><div class="actions"><button class="danger" onclick="moveStudent(${s.id},'OUTGOING')" ${s.status==="Outside"?"disabled":""}>OUTGOING</button><button class="success" onclick="moveStudent(${s.id},'INCOMING')" ${s.status==="Inside"?"disabled":""}>INCOMING</button></div></div>`;
+}
+function moveStudent(id,type){
+ let s=students.find(x=>x.id===id);if(!s)return;
+ if(type==="OUTGOING"){let due=$("returnDate").value;if(!due){alert("Please enter expected return date.");return}s.due=due;s.status="Outside"}
+ else{s.status="Inside";s.due=""}
+ logs.unshift({time:new Date().toLocaleString(),name:s.name,san:s.san,type,due:s.due||"—"});
+ saveData();
+ $("scanResult").innerHTML=`<p class="pill ${s.status==="Inside"?"inside":"outside"}">${esc(s.name)} status updated to ${s.status}</p>`;
+ renderDashboard();
+}
+
+function importStudentExcel(event){
+ const file=event.target.files&&event.target.files[0];
+ if(!file)return;
+ if(!window.XLSX){alert("Excel reader could not load. Please check your internet connection and reload the page.");event.target.value="";return}
+ const reader=new FileReader();
+ reader.onload=function(e){
+  try{
+   const workbook=XLSX.read(e.target.result,{type:"array"});
+   const sheet=workbook.Sheets[workbook.SheetNames[0]];
+   const rows=XLSX.utils.sheet_to_json(sheet,{defval:"",raw:false});
+   if(!rows.length){alert("The Excel sheet is empty.");return}
+   const norm=v=>String(v??"").trim().toLowerCase().replace(/[^a-z0-9]/g,"");
+   const findKey=(row,aliases)=>Object.keys(row).find(k=>aliases.includes(norm(k)));
+   const first=rows[0];
+   const keys={
+    name:findKey(first,["studentname","name","fullname","nameofstudent"]),
+    san:findKey(first,["sannumber","san","studentid","studentnumber","id"]),
+    group:findKey(first,["group","class","course","department","section"]),
+    room:findKey(first,["roomnumber","room","roomno"]),
+    parent:findKey(first,["parentmobilenumber","parentmobile","parentphone","mobilenumber","phone"])
+   };
+   if(!keys.name||!keys.san||!keys.group){
+    alert("Excel headers not recognized. Required columns: Student Name, SAN Number, Group. Optional: Room Number, Parent Mobile Number.");return;
+   }
+   let added=0,skipped=0;
+   rows.forEach(row=>{
+    const name=String(row[keys.name]??"").trim(),san=String(row[keys.san]??"").trim(),group=String(row[keys.group]??"").trim();
+    if(!name||!san||!group||students.some(st=>String(st.san)===san)){skipped++;return}
+    students.push({id:Date.now()+added,name,san,group,room:keys.room?String(row[keys.room]??"").trim():"",parent:keys.parent?String(row[keys.parent]??"").trim():"",status:"Inside",due:""});
+    added++;
+   });
+   saveData();renderDashboard();fillQRStudentSelect();showTab("students");
+   alert("Excel import completed. Added: "+added+(skipped?" · Skipped empty/duplicate rows: "+skipped:""));
+  }catch(err){alert("Could not read this Excel file. Please use .xlsx, .xls, or .csv format.");}
+  finally{event.target.value="";}
+ };
+ reader.onerror=function(){alert("Unable to read the selected file.");event.target.value="";};
+ reader.readAsArrayBuffer(file);
+}
+
+function addStudent(){
+ let name=$("addName").value.trim(),san=$("addSan").value.trim(),group=$("addGroup").value.trim(),room=$("addRoom").value.trim(),parent=$("addParent").value.trim();
+ if(!name||!san||!group){alert("Student Name, SAN Number and Group are required.");return}
+ if(students.some(s=>s.san===san)){alert("This SAN number already exists.");return}
+ students.push({id:Date.now(),name,san,group,room,parent,status:"Inside",due:""});
+ ["addName","addSan","addGroup","addRoom","addParent"].forEach(id=>$(id).value="");
+ saveData();renderDashboard();fillQRStudentSelect();alert(cloudReady?"Student saved and cloud sync is active.":"Student saved locally. Cloud connection is still starting or needs setup.");showTab("students");
+}
+window.addEventListener("pagehide",stopCameraScanner);
+loadData();
+initAdmin();
+renderDashboard();
+fillQRStudentSelect();
+const scannedSan=new URLSearchParams(location.search).get("student");
+if(scannedSan){showTab("scanner");$("scanSan").value=scannedSan;lookupStudent();}
+</script>
+</body></html>
